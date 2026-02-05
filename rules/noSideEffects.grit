@@ -1,0 +1,776 @@
+language js
+
+or {
+  assignment_expression(left=$left, right=$_) as $mutation where {
+    $left_text = text(string=$left),
+    $dot_parts = split(string=$left_text, separator=`.`),
+    $bracket_parts = split(string=$left_text, separator=`[`),
+    $brace_parts = split(string=$left_text, separator=`{`),
+    $dot_parts <: [$dot_only],
+    $bracket_parts <: [$bracket_only],
+    $brace_parts <: [$brace_only],
+    or {
+      and {
+        $left <: within function_declaration(name=$function_name, body=$body) ,
+        $name = text(string=$left),
+        $body_text = text(string=$body),
+        $let_sep = join(list=[`let `, $name], separator=``),
+        $const_sep = join(list=[`const `, $name], separator=``),
+        $var_sep = join(list=[`var `, $name], separator=``),
+        $let_parts = split(string=$body_text, separator=$let_sep),
+        $const_parts = split(string=$body_text, separator=$const_sep),
+        $var_parts = split(string=$body_text, separator=$var_sep),
+        $let_parts <: [$only_let],
+        $const_parts <: [$only_const],
+        $var_parts <: [$only_var]
+      },
+      and { $left <: within arrow_function(parameters=$params, body=$body) , $params <: contains $left }
+    },
+    register_diagnostic(span=$mutation, message="Parameter reassignment or compound assignment detected", severity="warning")
+  },
+  `$obj.$prop = $_` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Property mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index] = $_` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `Object.assign($target, $_)` as $mutation where {
+    or {
+      and {
+        $target <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $target = $_`,
+          `const $target: $_ = $_`,
+          `let $target = $_`,
+          `let $target: $_ = $_`,
+          `var $target = $_`
+        }
+      },
+      and { $target <: within arrow_function(parameters=$params, body=$body) , $params <: contains $target }
+    },
+    register_diagnostic(span=$mutation, message="Object.assign target mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj.$prop++` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Increment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `++$obj.$prop` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Increment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj.$prop--` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Decrement mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `--$obj.$prop` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Decrement mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index]++` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index increment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `++$obj[$index]` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index increment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index]--` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index decrement mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `--$obj[$index]` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index decrement mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj.$prop += $_` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj.$prop -= $_` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj.$prop *= $_` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj.$prop /= $_` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj.$prop %= $_` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj.$prop **= $_` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj.$prop &&= $_` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj.$prop ||= $_` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj.$prop ??= $_` as $mutation where {
+    $obj <: not `window`,
+    $obj <: not `globalThis`,
+    $obj <: not `this`,
+    $obj <: not `module`,
+    $obj <: not `exports`,
+    $obj <: not `console`,
+    $obj <: not `process`,
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index] += $_` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index] -= $_` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index] *= $_` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index] /= $_` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index] %= $_` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index] **= $_` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index] &&= $_` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index] ||= $_` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$obj[$index] ??= $_` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Index compound assignment mutation detected - verify this is not a function parameter", severity="warning")
+  },
+  `$arr.push($_)` as $mutation where {
+    or {
+      and {
+        $arr <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $arr = $_`,
+          `const $arr: $_ = $_`,
+          `let $arr = $_`,
+          `let $arr: $_ = $_`,
+          `var $arr = $_`
+        }
+      },
+      and { $arr <: within arrow_function(parameters=$params, body=$body) , $params <: contains $arr }
+    },
+    register_diagnostic(span=$mutation, message="Array push - verify this is not a function parameter", severity="warning")
+  },
+  `$arr.pop()` as $mutation where {
+    or {
+      and {
+        $arr <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $arr = $_`,
+          `const $arr: $_ = $_`,
+          `let $arr = $_`,
+          `let $arr: $_ = $_`,
+          `var $arr = $_`
+        }
+      },
+      and { $arr <: within arrow_function(parameters=$params, body=$body) , $params <: contains $arr }
+    },
+    register_diagnostic(span=$mutation, message="Array pop - verify this is not a function parameter", severity="warning")
+  },
+  `$arr.sort()` as $mutation where {
+    or {
+      and {
+        $arr <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $arr = $_`,
+          `const $arr: $_ = $_`,
+          `let $arr = $_`,
+          `let $arr: $_ = $_`,
+          `var $arr = $_`
+        }
+      },
+      and { $arr <: within arrow_function(parameters=$params, body=$body) , $params <: contains $arr }
+    },
+    register_diagnostic(span=$mutation, message="Array sort in place - verify this is not a function parameter", severity="warning")
+  },
+  `$arr.sort($_)` as $mutation where {
+    or {
+      and {
+        $arr <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $arr = $_`,
+          `const $arr: $_ = $_`,
+          `let $arr = $_`,
+          `let $arr: $_ = $_`,
+          `var $arr = $_`
+        }
+      },
+      and { $arr <: within arrow_function(parameters=$params, body=$body) , $params <: contains $arr }
+    },
+    register_diagnostic(span=$mutation, message="Array sort in place - verify this is not a function parameter", severity="warning")
+  },
+  `$arr.reverse()` as $mutation where {
+    or {
+      and {
+        $arr <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $arr = $_`,
+          `const $arr: $_ = $_`,
+          `let $arr = $_`,
+          `let $arr: $_ = $_`,
+          `var $arr = $_`
+        }
+      },
+      and { $arr <: within arrow_function(parameters=$params, body=$body) , $params <: contains $arr }
+    },
+    register_diagnostic(span=$mutation, message="Array reverse in place - verify this is not a function parameter", severity="warning")
+  },
+  `$arr.splice($$$_)` as $mutation where {
+    or {
+      and {
+        $arr <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $arr = $_`,
+          `const $arr: $_ = $_`,
+          `let $arr = $_`,
+          `let $arr: $_ = $_`,
+          `var $arr = $_`
+        }
+      },
+      and { $arr <: within arrow_function(parameters=$params, body=$body) , $params <: contains $arr }
+    },
+    register_diagnostic(span=$mutation, message="Array splice - verify this is not a function parameter", severity="warning")
+  },
+  `$arr.shift()` as $mutation where {
+    or {
+      and {
+        $arr <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $arr = $_`,
+          `const $arr: $_ = $_`,
+          `let $arr = $_`,
+          `let $arr: $_ = $_`,
+          `var $arr = $_`
+        }
+      },
+      and { $arr <: within arrow_function(parameters=$params, body=$body) , $params <: contains $arr }
+    },
+    register_diagnostic(span=$mutation, message="Array shift - verify this is not a function parameter", severity="warning")
+  },
+  `$arr.unshift($$$_)` as $mutation where {
+    or {
+      and {
+        $arr <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $arr = $_`,
+          `const $arr: $_ = $_`,
+          `let $arr = $_`,
+          `let $arr: $_ = $_`,
+          `var $arr = $_`
+        }
+      },
+      and { $arr <: within arrow_function(parameters=$params, body=$body) , $params <: contains $arr }
+    },
+    register_diagnostic(span=$mutation, message="Array unshift - verify this is not a function parameter", severity="warning")
+  },
+  `$arr.fill($$$_)` as $mutation where {
+    or {
+      and {
+        $arr <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $arr = $_`,
+          `const $arr: $_ = $_`,
+          `let $arr = $_`,
+          `let $arr: $_ = $_`,
+          `var $arr = $_`
+        }
+      },
+      and { $arr <: within arrow_function(parameters=$params, body=$body) , $params <: contains $arr }
+    },
+    register_diagnostic(span=$mutation, message="Array fill - verify this is not a function parameter", severity="warning")
+  },
+  `$arr.copyWithin($$$_)` as $mutation where {
+    or {
+      and {
+        $arr <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $arr = $_`,
+          `const $arr: $_ = $_`,
+          `let $arr = $_`,
+          `let $arr: $_ = $_`,
+          `var $arr = $_`
+        }
+      },
+      and { $arr <: within arrow_function(parameters=$params, body=$body) , $params <: contains $arr }
+    },
+    register_diagnostic(span=$mutation, message="Array copyWithin - verify this is not a function parameter", severity="warning")
+  },
+  `delete $obj.$prop` as $mutation where {
+    or {
+      and {
+        $obj <: within function_declaration(name=$function_name, body=$body) ,
+        $body <: not contains or {
+          `const $obj = $_`,
+          `const $obj: $_ = $_`,
+          `let $obj = $_`,
+          `let $obj: $_ = $_`,
+          `var $obj = $_`
+        }
+      },
+      and { $obj <: within arrow_function(parameters=$params, body=$body) , $params <: contains $obj }
+    },
+    register_diagnostic(span=$mutation, message="Delete property - verify this is not a function parameter", severity="warning")
+  }
+}
